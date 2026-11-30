@@ -155,6 +155,9 @@ dialog::backdrop{background:rgba(10,10,8,.6)}
 .sizes label{display:grid;place-items:center;min-height:44px;border:2px solid var(--ink);font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
 .sizes input{position:absolute;opacity:0;pointer-events:none}
 .sizes input:checked+label{background:var(--ink);color:var(--paper)}
+/* pre-order-only sizes on a deck that has some sizes in stock: slightly grayed */
+.sizes label.pre{border-color:#a9a9a3;color:#8a8a84;background:#eeeee9}
+.sizes input:checked+label.pre{background:#6f6f6a;border-color:#6f6f6a;color:var(--paper)}
 .sizes input:focus-visible+label{outline:3px solid var(--wasabi);outline-offset:2px}
 .dlg .info .pill{align-self:flex-start}
 .dlg .tags{display:flex;flex-wrap:wrap;gap:8px}
@@ -431,6 +434,7 @@ function openDeck(i){open=+i; const d=D[open];
   $('dName').textContent=d.name; $('dCopy').textContent=d.copy; $('dPrice').textContent='$70'; $('dEta').textContent=d.eta||''; $('dEta').hidden=!d.eta;
   $('dPill').textContent=sells(d)?pillWord(d):'Soon to be released'; $('dPill').className='pill '+(sells(d)?'go':'');
   $('dSizes').hidden=!sells(d);
+  SIZES.forEach(s=>{const l=$('dSizes').querySelector(`label[for="sz${s.replace('.','_')}"]`); l.classList.toggle('pre',!!(d.status==='out'&&d.stock&&!d.stock.includes(s)));});
   setBuy(); stop(); dlg.showModal();}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-open]'); if(t) openDeck(t.dataset.open);});
 $('dClose').onclick=()=>dlg.close();
