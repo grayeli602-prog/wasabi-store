@@ -177,6 +177,24 @@ dialog::backdrop{background:rgba(10,10,8,.6)}
 .dlg .btn{justify-content:center}
 #dClose{position:absolute;top:12px;right:12px;z-index:5;width:44px;height:44px;display:grid;place-items:center;background:var(--ink);color:var(--paper);border:2px solid var(--ink);font-size:20px;font-weight:800;line-height:1;cursor:pointer}
 #dClose:hover,#dClose:focus-visible{background:var(--wasabi);color:var(--ink);outline:none}
+/* deck-only view: arrow next to the frame flips to the bare deck with its width */
+.dlg .art{position:relative}
+.dlg .art.bare .frame{display:none}
+.plain{display:none;grid-template-columns:auto;grid-template-rows:auto auto;gap:10px 14px;justify-content:center}
+.dlg .art.bare .plain{display:grid}
+.plain img{grid-column:1;grid-row:1;height:min(540px,62vh);width:auto;display:block;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.plain .len,.plain .wid{position:relative;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.plain .len{grid-column:1;grid-row:1;width:30px}
+.plain .wid{grid-column:1;grid-row:2;height:30px}
+.plain .len::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:12px;transform:translateX(-50%);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat}
+.plain .wid::before{content:"";position:absolute;left:0;right:0;top:50%;height:12px;transform:translateY(-50%);border-left:2px solid var(--ink);border-right:2px solid var(--ink);background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat}
+.plain .len span,.plain .wid span{position:relative;background:var(--paper);padding:4px}
+.plain .len span{writing-mode:vertical-rl;transform:rotate(180deg)}
+#dView{position:absolute;top:50%;right:6px;transform:translateY(-50%);z-index:4;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;transition:transform .15s}
+#dView:hover{transform:translateY(-50%) scale(1.15)}
+#dView:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.dlg .art.bare #dView{right:auto;left:6px}
+.dlg .art.bare #dView svg{transform:scaleX(-1)}
 
 /* ---------- small screens ---------- */
 @media (max-width:980px){
@@ -199,6 +217,7 @@ dialog::backdrop{background:rgba(10,10,8,.6)}
   .dlg{grid-template-columns:1fr}
   .dlg .art{border-right:0;border-bottom:2px solid var(--ink);padding:20px}
   .dlg .frame{width:min(130px,40%)}
+  .plain img{height:min(330px,46svh)}
   section{padding:52px 0}
 }
 @media (prefers-reduced-motion:reduce){.frame,.frame.live{transition:none}}
@@ -308,9 +327,12 @@ dialog::backdrop{background:rgba(10,10,8,.6)}
   <div class="wrap"><small>Wasabi Skateboards · Made by Elijah &amp; Max · Indiana</small></div>
 </footer>
 
-<dialog id="dlg" aria-labelledby="dName">
+<dialog id="dlg" aria-labelledby="dName" tabindex="-1" style="outline:none">
   <div class="dlg" id="dWrap">
-    <div class="art persp"><div class="frame" data-tilt></div></div>
+    <div class="art persp" id="dArt"><div class="frame" data-tilt></div>
+      <div class="plain" aria-live="polite"><img id="dDeck" alt=""><div class="wid"><span id="dWid"></span></div></div>
+      <button type="button" id="dView" aria-label="See just the deck"><svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></button>
+    </div>
     <div class="info">
       <div class="tags"><span class="pill" id="dPill"></span><span class="pill">Medium concave</span></div>
       <h2 id="dName"></h2>
@@ -441,7 +463,8 @@ const dlg=$('dlg'); let open=null;
 SIZES.forEach(s=>{const id='sz'+s.replace('.','_');$('dSizes').insertAdjacentHTML('beforeend',
   `<input type="radio" name="size" id="${id}" value="${s}" ${s===size?'checked':''}><label for="${id}">${s}"</label>`);});
 $('dSizes').addEventListener('change',e=>{size=e.target.value;setBuy();});
-function setBuy(){const d=D[open]; if(!d) return; const b=$('dBuy');
+function setDims(){$('dWid').textContent=size+'" wide';}
+function setBuy(){const d=D[open]; if(!d) return; const b=$('dBuy'); setDims();
   if(sells(d)){$('dPill').textContent=pillWord(d); const eta=d.status==='out'&&!inStock(d)?PRE_ETA:(d.eta||''); $('dEta').textContent=eta; $('dEta').hidden=!eta;}
   const link=shopLink(d);
   if(sells(d)){b.textContent=`${buyWord(d)} ${size}" · $70`+(link?'':' (DM us)'); b.href=link||DM;}
@@ -450,13 +473,15 @@ function setBuy(){const d=D[open]; if(!d) return; const b=$('dBuy');
   b.setAttribute('aria-label',b.textContent);}
 function openDeck(i){open=+i; const d=D[open];
     const f=dlg.querySelector('.frame'); f.innerHTML=frameHTML(d); f.dataset.dressed=''; dress(f); tilt(f,0,0); wire(f);
+  $('dArt').classList.remove('bare'); $('dView').setAttribute('aria-label','See just the deck'); $('dDeck').src=d.img; $('dDeck').alt=d.name+' deck, no frame';
   $('dName').textContent=d.name; $('dCopy').textContent=d.copy; $('dPrice').textContent='$70'; $('dEta').textContent=d.eta||''; $('dEta').hidden=!d.eta;
   $('dPill').textContent=sells(d)?pillWord(d):'Soon to be released'; $('dPill').className='pill '+(sells(d)?'go':'');
   $('dSizes').hidden=!sells(d);
   SIZES.forEach(s=>{const l=$('dSizes').querySelector(`label[for="sz${s.replace('.','_')}"]`); l.classList.toggle('pre',!!(d.status==='out'&&d.stock&&!d.stock.includes(s)));});
-  setBuy(); stop(); dlg.showModal();}
+  setBuy(); stop(); dlg.showModal(); dlg.focus();}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-open]'); if(t) openDeck(t.dataset.open);});
 $('dClose').onclick=()=>dlg.close();
+$('dView').onclick=()=>{const bare=$('dArt').classList.toggle('bare'); $('dView').setAttribute('aria-label',bare?'Back to the framed deck':'See just the deck'); setDims();};
 dlg.addEventListener('click',e=>{if(e.target===dlg) dlg.close();});
 
 // ---- signup: saves emails to the Wasabi Supabase project (insert-only, nobody can read them from the site) ----
